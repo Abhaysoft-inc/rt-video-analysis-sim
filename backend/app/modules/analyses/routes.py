@@ -1,9 +1,11 @@
 from fastapi import APIRouter
-from .schemas import AnalysisRequestModel
+from .schemas import AnalysisRequest, AnalysisCreationResponse
+from .service import create_new_analysis
 
 router = APIRouter()
 
-@router.post("/analyses")
-async def start_analysis(video:AnalysisRequestModel):
-    return {"status: hello"}
+@router.post("/analyses", response_model=AnalysisCreationResponse)
+async def start_analysis(video: AnalysisRequest):
+    response = await create_new_analysis(video.video_url)
+    return response
 

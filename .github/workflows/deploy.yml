@@ -18,6 +18,12 @@ jobs:
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            # Clone the repository if it doesn't exist
+            if [ ! -d "$HOME/rt-video-analysis-sim" ]; then
+              # Note: If this is a private repo, we may need to inject a GITHUB_TOKEN here
+              git clone https://github.com/${{ github.repository }}.git ~/rt-video-analysis-sim
+            fi
+            
             # Navigate to the project directory
             cd ~/rt-video-analysis-sim
             

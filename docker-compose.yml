@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: hitai_backend
+    ports:
+      - "3001:3001"
+    environment:
+      # If you needed to pass environment variables to Python, put them here
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: hitai_client
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

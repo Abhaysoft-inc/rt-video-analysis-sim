@@ -1,0 +1,32 @@
+name: Deploy to EC2
+
+on:
+  push:
+    branches:
+      - main 
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: SSH and Deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # Navigate to the project directory
+            cd ~/rt-video-analysis-sim
+            
+            # Create/update the .env file with the production variables
+            echo "VITE_API_URL=http://${{ secrets.EC2_HOST }}:3001" > .env
+            echo "CLIENT_PORT=80" >> .env
+            
+            # Pull the latest code from the repository
+            git pull origin main
+            
+            # Rebuild and start the containers in the background
+            docker compose up -d --build

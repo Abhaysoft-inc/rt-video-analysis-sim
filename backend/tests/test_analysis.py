@@ -36,7 +36,7 @@ def test_get_analysis():
     assert create_response.status_code == 200
     analysis_id = create_response.json()["analysis_id"]
 
-    # Now fetch it using the GET route
+    #fetching using get
     response = client.get(f"/api/analyses/{analysis_id}")
     
     assert response.status_code == 200

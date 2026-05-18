@@ -3,7 +3,6 @@ from .schemas import AnalysisCreationResponse, AnalysisStage, AnalysisSSERespons
 import asyncio
 from .datadb import jobs
 from .worker import run_analysis
-import json
 
 async def create_new_analysis(video_url:str) -> AnalysisCreationResponse:
     analysis_id = uuid.uuid4()

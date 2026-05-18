@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import './App.css'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import LandingPage from './pages/LandingPage'

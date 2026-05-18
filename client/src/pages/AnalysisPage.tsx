@@ -1,26 +1,31 @@
-import React, { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { useAnalysisStream } from '../hooks/useAnalysisStream'
+import { AnalysisStepper, type Step } from '../components/AnalysisStepper'
+import { AnalysisLogs } from '../components/AnalysisLogs'
+import { AnalysisStatus } from '../components/AnalysisStatus'
 
-const steps = [
-    { id: 1, name: 'Upload Complete' },
-    { id: 2, name: 'Processing Media' },
-    { id: 3, name: 'Analyzing Mechanics' },
-    { id: 4, name: 'Generating Report' }
+const steps: Step[] = [
+    { id: 1, stage: 'queued', name: 'Queued' },
+    { id: 2, stage: 'downloading_video', name: 'Downloading Video' },
+    { id: 3, stage: 'extracting_frames', name: 'Extracting Frames' },
+    { id: 4, stage: 'detecting_actions', name: 'Detecting Actions' },
+    { id: 5, stage: 'segmenting_rounds', name: 'Segmenting Rounds' },
+    { id: 6, stage: 'generating_insights', name: 'Generating Insights' },
+    { id: 7, stage: 'completed', name: 'Completed' }
 ]
 
 const AnalysisPage = () => {
-    // Extract the 'id' parameter from the URL (/analysis/:id)
     const { id } = useParams<{ id: string }>()
-    const [currentStep, setCurrentStep] = useState(2) // Mocking step 2 as active
 
-    // Optional: Mock progression for visual testing
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setCurrentStep(prev => (prev < 4 ? prev + 1 : prev))
-        }, 3000)
-        return () => clearInterval(timer)
-    }, [])
+    const {
+        currentStep,
+        progress,
+        message,
+        logs,
+        rawLogs,
+        connectionStatus
+    } = useAnalysisStream(id, steps);
 
     return (
         <motion.div
@@ -28,56 +33,41 @@ const AnalysisPage = () => {
             animate={{ opacity: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0, filter: 'blur(10px)' }}
             transition={{ duration: 0.5, ease: 'easeInOut' }}
-            className="min-h-screen min-w-full absolute top-0 z-[-2] bg-neutral-950 text-white pt-24 px-6 flex flex-col items-center overflow-hidden"
+            className="h-screen w-full fixed top-0 left-0 bg-neutral-950 text-white pt-20 pb-8 px-6 flex flex-col items-center overflow-hidden"
         >
-            <div className="text-center mb-16">
-                <h1 className="text-3xl font-bold mb-4">Analysis in Progress</h1>
-                <p className="text-neutral-400">Processing ID: <span className="text-emerald-500 font-mono">{id}</span></p>
-            </div>
+            <div className="w-full max-w-5xl flex flex-col gap-8 h-full min-h-0">
+                <div className="shrink-0 flex flex-col gap-8">
+                    <AnalysisStatus
+                        id={id || 'unknown'}
+                        connectionStatus={connectionStatus}
+                        message={message}
+                        progress={progress}
+                    />
 
-            {/* Stepper component */}
-            <div className="w-full max-w-3xl">
-                <div className="flex items-center justify-between">
-                    {steps.map((step, index) => (
-                        <div key={step.id} className="flex flex-col items-center relative w-full">
-                            {/* Connecting Line */}
-                            {index !== steps.length - 1 && (
-                                <div className="absolute top-4 left-1/2 w-full h-0.5 bg-neutral-800">
-                                    <motion.div
-                                        className="h-full bg-emerald-500"
-                                        initial={{ width: '0%' }}
-                                        animate={{ width: step.id < currentStep ? '100%' : '0%' }}
-                                        transition={{ duration: 0.5, ease: 'easeInOut' }}
-                                    />
-                                </div>
-                            )}
+                    {/* Stepper component */}
+                    <div className="w-full">
+                        <AnalysisStepper steps={steps} currentStep={currentStep} />
+                    </div>
+                </div>
 
-                            {/* Step Circle */}
-                            <motion.div
-                                className={`relative z-10 flex items-center justify-center w-8 h-8 rounded-full border-2 transition-colors duration-300 ${step.id < currentStep ? 'bg-emerald-500 border-emerald-500 text-neutral-950' :
-                                        step.id === currentStep ? 'bg-neutral-950 border-emerald-500 text-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]' :
-                                            'bg-neutral-950 border-neutral-700 text-neutral-500'
-                                    }'
-                                }`}
-                                animate={step.id === currentStep ? { scale: [1, 1.1, 1] } : {}}
-                                transition={{ repeat: Infinity, duration: 2 }}
-                            >
-                                {step.id < currentStep ? (
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                                    </svg>
-                                ) : (
-                                    <span className="text-sm font-semibold">{step.id}</span>
-                                )}
-                            </motion.div>
-
-                            {/* Step Label */}
-                            <div className={`mt-4 text-sm font-medium transition-colors duration-300 ${step.id <= currentStep ? 'text-neutral-200' : 'text-neutral-500'
-                                }`}>
-                                {step.name}
+                <div className="w-full flex flex-col md:flex-row gap-8 flex-1 min-h-0">
+                    <div className="flex-1 min-h-0">
+                        <AnalysisLogs logs={logs} />
+                    </div>
+                    <div className="flex-1 min-h-0 flex flex-col">
+                        <div className="w-full h-full flex flex-col items-start overflow-hidden">
+                            <div className="text-[10px] font-semibold text-neutral-600 uppercase tracking-widest mb-4 shrink-0">Raw SSE Responses</div>
+                            <div className="w-full flex-1 min-h-0 overflow-y-auto font-mono text-xs space-y-2 flex flex-col text-left [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
+                                {[...rawLogs].map((log) => (
+                                    <div key={log.id} className="text-emerald-500/80 bg-emerald-500/5 p-2 rounded break-all whitespace-pre-wrap shrink-0">
+                                        <span className="text-neutral-700 mr-2">[{log.time}]</span>
+                                        {log.data}
+                                    </div>
+                                ))}
+                                {rawLogs.length === 0 && <span className="text-neutral-700 shrink-0">Awaiting events...</span>}
                             </div>
                         </div>
-                    ))}
+                    </div>
                 </div>
             </div>
         </motion.div>
